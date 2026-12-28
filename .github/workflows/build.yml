@@ -1,44 +1,29 @@
-name: Build ITSblack Client
+package dev.itsblack.client;
 
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - '*.zip'
-      - '.github/workflows/build.yml'
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+public class ItsblackClient implements ClientModInitializer {
+    private static KeyBinding openMenu;
 
-    steps:
-      - name: Descargar proyecto
-        uses: actions/checkout@v4
+    @Override
+    public void onInitializeClient() {
+        openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.itsblack.open_menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                KeyBinding.Category.create(Identifier.of("itsblack", "main"))
+        ));
 
-      - name: Instalar Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Preparar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.2.1'
-        
-
-      - name: Extraer proyecto
-        run: |
-          mkdir source
-          unzip -q *.zip -d source
-
-      - name: Compilar ITSblack
-        run: |
-          cd source/ITSblack-Core-1.0
-          gradle build
-
-      - name: Guardar archivo JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: ITSblack-Client-JAR
-          path: source/ITSblack-Core-1.0/build/libs/*.jar
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openMenu.wasPressed()) {
+                client.setScreen(new ItsblackScreen());
+            }
+        });
+    }
+}
